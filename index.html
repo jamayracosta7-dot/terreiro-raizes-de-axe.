@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Terreiro Raízes de Axé — v0.7</title>
+<style>
+  *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,Arial,sans-serif;background:#bfeaff}
+  #game{position:fixed;inset:0}
+  #hud{position:fixed;inset:0;pointer-events:none;color:#18334b}
+  .panel{background:rgba(255,255,255,.94);border:4px solid #18334b;border-radius:22px;box-shadow:0 3px 0 rgba(0,0,0,.12);padding:10px 13px;pointer-events:auto}
+  #missions{position:absolute;left:12px;top:12px;width:min(290px,48vw);font-size:13px}
+  #missions h3{margin:0 0 6px;font-size:16px}
+  #missions label{display:block;margin:5px 0}
+  #right{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+  button{font:700 14px system-ui;border:3px solid #18334b;border-radius:18px;background:#ffc83d;color:#18334b;padding:10px 14px;cursor:pointer}
+  #online{font-weight:800}
+  #playerTag{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);font-weight:800;background:#18334b;color:white;border-radius:14px;padding:5px 10px;white-space:nowrap}
+  #chat{position:absolute;left:12px;bottom:12px;width:min(390px,calc(100vw - 24px));display:flex;gap:6px;align-items:center}
+  #messages{display:none;position:absolute;bottom:62px;left:0;max-height:130px;overflow:auto;width:100%;font-size:12px}
+  #chat input{min-width:0;flex:1;border:3px solid #18334b;border-radius:14px;padding:12px;font-size:14px}
+  #joystick{position:absolute;right:22px;bottom:105px;width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.35);border:4px solid rgba(24,51,75,.35);pointer-events:auto;touch-action:none}
+  #stick{position:absolute;left:34px;top:34px;width:50px;height:50px;border-radius:50%;background:#fff;border:4px solid #18334b}
+  #hint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);font-size:11px;background:rgba(255,255,255,.85);padding:5px 9px;border-radius:10px;white-space:nowrap}
+  #notice{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:#18334b;color:white;padding:8px 12px;border-radius:12px;font-size:12px;display:none}
+  #connection{font-size:12px;font-weight:800}
+  #rolePanel{position:absolute;right:12px;top:150px;width:min(300px,calc(100vw - 24px));display:none;max-height:55vh;overflow:auto}
+  #rolePanel select,#rolePanel input,#customPanel select{width:100%;padding:9px;border:2px solid #18334b;border-radius:10px;margin:5px 0;font:inherit}
+  #customPanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,calc(100vw - 28px));display:none;max-height:82vh;overflow:auto}
+  #customPanel label{display:block;font-size:12px;font-weight:800;margin-top:8px}
+
+  #rolePanel .roleRow{padding:7px 0;border-bottom:1px solid #d6dce2;font-size:12px}
+  #rolePanel button{margin-top:5px}
+
+  @media(max-width:600px){#missions{width:48vw;padding:8px;font-size:11px;border-width:3px}#missions h3{font-size:13px}#right .panel{padding:8px 10px;border-width:3px;font-size:12px}#right button{font-size:12px;padding:8px 10px}#hint{bottom:8px}#joystick{bottom:85px}}
+
+  #loginScreen{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#102b55,#6c3d83);padding:22px}
+  #loginCard{width:min(390px,100%);background:#fff;border:4px solid #18334b;border-radius:24px;padding:22px;color:#18334b;box-shadow:0 12px 35px #0005}
+  #loginCard input{width:100%;padding:14px;border:2px solid #18334b;border-radius:12px;font-size:17px;margin:10px 0}
+  #loginCard button{width:100%;margin-top:8px}
+  #loginHint{font-size:12px;line-height:1.45;margin-top:12px;color:#46576a}
+
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <div id="loginCard">
+    <div style="font-size:38px;text-align:center">🌿</div>
+    <h2 style="text-align:center;margin:5px 0">Terreiro Raízes de Axé</h2>
+    <p style="text-align:center;margin:0 0 12px">Entre usando seu @ do Instagram</p>
+    <input id="handleInput" maxlength="31" autocomplete="username" placeholder="@seuusuario">
+    <button id="enterGame">Entrar / cadastrar</button>
+    <div id="loginHint">Cada @ só pode ser cadastrado uma vez. Este jogo não confirma a propriedade da conta do Instagram. O acesso fica vinculado a este navegador; se limpar os dados do navegador, poderá perder o acesso.</div>
+    <div id="loginError" style="color:#a22;font-size:13px;margin-top:8px"></div>
+  </div>
+</div>
+
+<div id="game"></div>
+<div id="hud">
+  <div id="missions" class="panel">
+    <h3>📜 Missões de hoje</h3>
+    <label><input type="checkbox"> Conheça o terreiro</label>
+    <label><input type="checkbox"> Visite o congá</label>
+    <label><input type="checkbox"> Cumprimente outros jogadores</label>
+    <label><input type="checkbox"> Participe da roda</label>
+  </div>
+  <div id="right">
+    <button id="cardBtn">← Carteirinha</button>
+    <button id="clothesBtn">👕 Trocar roupa</button>
+    <button id="adminBtn" style="display:none">👑 Cargos</button>
+    <button id="customBtn">🧍 Meu personagem</button>
+    <div class="panel"><div id="online">👥 1 nesta sala</div><div id="connection">🟡 Conectando...</div></div>
+  </div>
+  <div id="customPanel" class="panel">
+    <h3 style="margin:0 0 6px">🧍 Personalizar personagem</h3>
+    <div style="font-size:12px">Escolha a aparência do seu avatar. Você pode mudar depois.</div>
+    <label for="skinChoice">Tom de pele</label>
+    <select id="skinChoice"><option value="#8b553b">Moreno</option><option value="#f0c7a5">Claro</option><option value="#b97850">Médio</option><option value="#5a3428">Escuro</option></select>
+    <label for="hairChoice">Cabelo</label>
+    <select id="hairChoice"><option value="#24201d">Preto</option><option value="#5b3825">Castanho</option><option value="#c5a15b">Loiro</option><option value="#777777">Grisalho</option></select>
+    <label for="hairStyle">Estilo de cabelo</label>
+    <select id="hairStyle"><option value="short">Curto</option><option value="long">Comprido</option><option value="curly">Cacheado</option><option value="none">Sem cabelo</option></select>
+    <label for="shirtChoice">Roupa</label>
+    <select id="shirtChoice">
+      <option value="#f4f0df">Roupa branca tradicional</option>
+      <option value="#111111">Preta</option><option value="#d8e8f4">Azul-clara</option>
+      <option value="#7b263a">Vinho</option><option value="#4c8059">Verde</option>
+      <option value="#d7b45b">Dourada</option>
+    </select>
+    <label for="shoeChoice">Calçados</label>
+    <select id="shoeChoice"><option value="#343434">Sapato preto</option><option value="#8b5e3c">Sapato marrom</option><option value="#eeeeee">Tênis branco</option><option value="#555b68">Tênis cinza</option></select>
+    <label for="accessoryChoice">Acessório</label>
+    <select id="accessoryChoice"><option value="none">Nenhum</option><option value="necklace">Colar simples</option><option value="headband">Faixa de cabeça</option><option value="bracelet">Pulseira</option></select>
+    <label for="avatarStyle">Modelo do avatar</label>
+    <select id="avatarStyle"><option value="classic">Clássico</option><option value="slim">Delgado</option></select>
+    <button id="applyCustom">Salvar aparência</button>
+    <button id="closeCustom" style="background:#e7edf2">Fechar</button>
+  </div>
+  <div id="rolePanel" class="panel">
+    <h3 style="margin:0 0 6px">👑 Administração de cargos</h3>
+    <div style="font-size:12px">Prévia de administração — somente o proprietário pode nomear Pai/Mãe de Santo.</div>
+    <div id="ownerLine" class="roleRow"><b>Erick</b> — Pai de Santo (proprietário)</div>
+    <label for="personName" style="font-size:12px;font-weight:700"> @ do Instagram da pessoa</label>
+    <input id="personName" maxlength="18" placeholder="@usuario">
+    <label for="roleChoice" style="font-size:12px;font-weight:700">Cargo</label>
+    <select id="roleChoice">
+      <option>Visitante</option><option>Iniciante</option><option>Filho de Santo</option>
+      <option>Cambono</option><option>Médium</option><option>Erê</option><option>Ogã</option>
+      <option>Ekedi</option><option>Pai/Mãe Pequena</option><option>Pai de Santo</option><option>Mãe de Santo</option>
+    </select>
+    <button id="appointBtn">Nomear / alterar cargo</button>
+    <div id="roleList"></div>
+    <button id="closeRoles" style="background:#e7edf2">Fechar</button>
+  </div>
+  <div id="playerTag">Erick · Pai de Santo</div>
+  <div id="chat">
+    <div id="messages" class="panel"></div>
+    <button id="showChat">💬 Conversa</button>
+    <input id="chatInput" placeholder="Escreva uma mensagem..." maxlength="100">
+    <button id="send">Falar</button>
+  </div>
+  <div id="joystick"><div id="stick"></div></div>
+  <div id="hint">Computador: WASD ou setas · Celular: use o controle</div>
+  <div id="notice"></div>
+</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+const socketUrl = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
+let socket = null, myId = null;
+const remotePlayers = new Map();
+const host=document.querySelector('#game');
+const scene=new THREE.Scene(); scene.background=new THREE.Color('#bcecff'); scene.fog=new THREE.Fog('#bcecff',35,95);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,150);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0xb8a27b,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.2); sun.position.set(-12,22,10); sun.castShadow=true; scene.add(sun);
+const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
+const sand=mat('#f6dc86'), green=mat('#61b66b'), wall=mat('#f2e5c9'), roof=mat('#9c69b9'), dark=mat('#684b37'), white=mat('#fffaf0');
+function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(130,130),sand);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const lawn=new THREE.Mesh(new THREE.PlaneGeometry(130,18),green);lawn.rotation.x=-Math.PI/2;lawn.position.set(0,.015,-49);scene.add(lawn);
+// Terreiro building and open veranda
+box(20,5,1,wall,0,2.5,-19);box(1,5,13,wall,-9.5,2.5,-12.5);box(1,5,13,wall,9.5,2.5,-12.5);
+box(22,.7,15,roof,0,5.2,-12);box(5,4,.25,dark,0,2,-18.45);
+box(4,3,.3,mat('#8c5b37'),-5,1.7,-18.4);box(4,3,.3,mat('#8c5b37'),5,1.7,-18.4);
+box(7,.3,2,mat('#b98755'),0,.25,-8);
+// altar / congá
+box(5,.8,1.6,mat('#8d603c'),0,.55,-15.7);
+for(let i=0;i<3;i++){const p=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.65,12),mat(['#fff','#d7b45b','#fff'][i]));p.position.set(-1.4+i*1.4,1.25,-15.6);scene.add(p)}
+// path and benches
+for(let z=-2;z>-16;z-=3){for(let x of [-5,5]){box(2,.35,.7,mat('#a87548'),x,.45,z);box(2,.45,.12,dark,x,.82,z-.25)}}
+for(let i=0;i<22;i++){const x=(Math.random()-.5)*58,z=(Math.random()-.5)*65; if(Math.abs(x)<12&&z<-5)continue; const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,2.2,7),dark);trunk.position.set(x,1.1,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.35,8,6),mat('#4c9b58'));crown.position.set(x,2.7,z);crown.scale.set(1,1.1,1);scene.add(crown)}
+// Player avatar
+const player=new THREE.Group();scene.add(player);
+let skin=mat('#8b553b'), shirt=mat('#f4f0df'), pants=mat('#e8e2d4'), hair=mat('#24201d');
+let torso=new THREE.Mesh(new THREE.BoxGeometry(.8,1,.42),shirt);torso.position.y=1.25;player.add(torso);
+let head=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),skin);head.position.y=2.02;player.add(head);
+let cap=new THREE.Mesh(new THREE.SphereGeometry(.33,12,8,0,Math.PI*2,0,Math.PI/2),hair);cap.position.y=2.12;player.add(cap);
+const legs=[],arms=[],shoes=[];for(const s of [-1,1]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.28,.75,.3),pants);leg.position.set(s*.22,.38,0);player.add(leg);legs.push(leg);const shoe=new THREE.Mesh(new THREE.BoxGeometry(.32,.16,.43),mat('#343434'));shoe.position.set(s*.22,.08,.04);player.add(shoe);shoes.push(shoe);const arm=new THREE.Mesh(new THREE.BoxGeometry(.23,.85,.25),shirt);arm.position.set(s*.53,1.35,0);player.add(arm);arms.push(arm)}
+const accessory=new THREE.Mesh(new THREE.TorusGeometry(.24,.045,8,24),mat('#d7b45b'));accessory.position.set(0,1.55,.24);player.add(accessory);accessory.visible=false;
+player.position.set(0,0,3);
+// name tag in 3D
+const ring=new THREE.Mesh(new THREE.TorusGeometry(.7,.045,8,32),mat('#e58ac3'));ring.rotation.x=Math.PI/2;ring.position.y=.06;player.add(ring);
+// controls
+const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let joy={x:0,y:0},drag=false;const pad=document.querySelector('#joystick'),stick=document.querySelector('#stick');
+function joyMove(e){const r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const len=Math.hypot(dx,dy),max=34;if(len>max){dx=dx/len*max;dy=dy/len*max}joy.x=dx/max;joy.y=dy/max;stick.style.transform=`translate(${dx}px,${dy}px)`}
+pad.addEventListener('pointerdown',e=>{drag=true;pad.setPointerCapture(e.pointerId);joyMove(e)});pad.addEventListener('pointermove',e=>{if(drag)joyMove(e)});pad.addEventListener('pointerup',()=>{drag=false;joy={x:0,y:0};stick.style.transform='translate(0,0)'});
+const notice=document.querySelector('#notice');function say(t){notice.textContent=t;notice.style.display='block';setTimeout(()=>notice.style.display='none',2200)}
+document.querySelector('#cardBtn').onclick=()=>say('Carteirinha: Erick · visitante (demonstração)');
+let outfit=0;document.querySelector('#clothesBtn').onclick=()=>{outfit++;torso.material=mat(outfit%2?'#d8e8f4':'#f4f0df');say('Roupa alterada!')};
+const customPanel=document.querySelector('#customPanel');
+document.querySelector('#customBtn').onclick=()=>customPanel.style.display='block';
+document.querySelector('#closeCustom').onclick=()=>customPanel.style.display='none';
+
+function applyMyAppearance(saved, notify=true) {
+ const a=saved || {
+  skin:document.querySelector('#skinChoice').value,
+  hair:document.querySelector('#hairChoice').value,
+  hairStyle:document.querySelector('#hairStyle').value,
+  shirt:document.querySelector('#shirtChoice').value,
+  shoes:document.querySelector('#shoeChoice').value,
+  accessory:document.querySelector('#accessoryChoice').value,
+  avatarStyle:document.querySelector('#avatarStyle').value
+ };
+ document.querySelector('#skinChoice').value=a.skin || '#8b553b';
+ document.querySelector('#hairChoice').value=a.hair || '#24201d';
+ document.querySelector('#hairStyle').value=a.hairStyle || 'short';
+ document.querySelector('#shirtChoice').value=a.shirt || '#f4f0df';
+ document.querySelector('#shoeChoice').value=a.shoes || '#343434';
+ document.querySelector('#accessoryChoice').value=a.accessory || 'none';
+ document.querySelector('#avatarStyle').value=a.avatarStyle || 'classic';
+ head.material=mat(a.skin || '#8b553b');
+ const hairMat=mat(a.hair || '#24201d'), shirtMat=mat(a.shirt || '#f4f0df'), shoeMat=mat(a.shoes || '#343434');
+ arms.forEach(v=>v.material=shirtMat); torso.material=shirtMat; cap.material=hairMat;
+ cap.visible=(a.hairStyle || 'short')!=='none';
+ if(a.hairStyle==='long') cap.scale.set(1.05,1.35,1.05); else if(a.hairStyle==='curly') cap.scale.set(1.2,1.05,1.2); else cap.scale.set(1,1,1);
+ shoes.forEach(v=>v.material=shoeMat);
+ accessory.visible=(a.accessory || 'none')!=='none';
+ if(a.accessory==='headband'){accessory.position.set(0,2.18,0);accessory.scale.set(1.2,.45,1)}
+ else if(a.accessory==='bracelet'){accessory.position.set(.53,1.05,.12);accessory.scale.set(.65,.65,.65)}
+ else {accessory.position.set(0,1.55,.24);accessory.scale.set(1,1,1)}
+ torso.scale.x=a.avatarStyle==='slim'?.82:1;
+ myAppearance=a;
+ localStorage.setItem('raizes_appearance',JSON.stringify(a));
+ if(notify && socket && socket.readyState===WebSocket.OPEN) socket.send(JSON.stringify({type:'appearance',appearance:a}));
+}
+document.querySelector('#applyCustom').onclick=()=>{
+ const a={
+  skin:document.querySelector('#skinChoice').value,
+  hair:document.querySelector('#hairChoice').value,
+  hairStyle:document.querySelector('#hairStyle').value,
+  shirt:document.querySelector('#shirtChoice').value,
+  shoes:document.querySelector('#shoeChoice').value,
+  accessory:document.querySelector('#accessoryChoice').value,
+  avatarStyle:document.querySelector('#avatarStyle').value
+ };
+ applyMyAppearance(a,true);
+ say('Aparência salva neste navegador e enviada ao servidor!');
+ customPanel.style.display='none';
+};
+
+const messages=document.querySelector('#messages');document.querySelector('#showChat').onclick=()=>messages.style.display=messages.style.display==='block'?'none':'block';
+function addMessage(name, text){messages.style.display='block';const p=document.createElement('div');p.textContent=name+': '+text;messages.appendChild(p);messages.scrollTop=messages.scrollHeight}
+function send(){const inp=document.querySelector('#chatInput');if(!inp.value.trim())return;const text=inp.value.trim().slice(0,100);if(socket&&socket.readyState===WebSocket.OPEN){socket.send(JSON.stringify({type:'chat',text}))}else{addMessage('Sistema','Você está offline; mensagem não enviada.')}inp.value=''}
+document.querySelector('#send').onclick=send;document.querySelector('#chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+function makeRemote(id, name){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(.8,1,.42),mat('#d8e8f4'));body.position.y=1.25;g.add(body);g.userData.body=body;const h=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),mat('#a96f51'));h.position.y=2.02;g.add(h);g.userData.head=h;const label=document.createElement('div');label.textContent=name;label.style.cssText='position:absolute;color:#fff;background:#18334b;border-radius:10px;padding:3px 7px;font:700 11px system-ui;white-space:nowrap;transform:translate(-50%,-50%);pointer-events:none';document.body.appendChild(label);g.userData.label=label;scene.add(g);remotePlayers.set(id,g);return g}
+
+let loggedIn = false;
+let myHandle = '';
+let myRole = 'Visitante';
+let myAppearance = null;
+function applyAppearanceToRemote(g, appearance) {
+  if (!appearance) return;
+  if (g.userData.body) g.userData.body.material = mat(appearance.shirt || '#d8e8f4');
+  if (g.userData.head) g.userData.head.material = mat(appearance.skin || '#a96f51');
+}
+function connect(){
+ try {
+  socket = new WebSocket(socketUrl);
+  socket.onopen = () => { document.querySelector('#connection').textContent='🟢 Conectado ao servidor'; };
+  socket.onclose = () => { document.querySelector('#connection').textContent='🔴 Desconectado'; setTimeout(connect,2500); };
+  socket.onerror = () => { document.querySelector('#connection').textContent='🔴 Sem conexão'; };
+  socket.onmessage = (event) => {
+   let msg; try { msg=JSON.parse(event.data); } catch { return; }
+   if (msg.type === 'login_ok') {
+     loggedIn = true; myHandle = msg.handle; myRole = msg.role || 'Visitante';
+     localStorage.setItem('raizes_handle', msg.handle);
+     localStorage.setItem('raizes_token', msg.token);
+     document.querySelector('#loginScreen').style.display='none';
+     document.querySelector('#playerTag').textContent = myHandle + ' · ' + myRole;
+     document.querySelector('#online').textContent='👥 '+msg.players.length+' nesta sala';
+     myId = msg.id;
+     if (msg.appearance) applyMyAppearance(msg.appearance, false);
+     for (const p of msg.players) {
+       if (p.id !== myId) { const g=makeRemote(p.id,p.name); g.position.set(p.x,0,p.z); applyAppearanceToRemote(g,p.appearance); }
+     }
+     if (myRole === 'Pai de Santo' || myRole === 'Mãe de Santo') document.querySelector('#adminBtn').style.display='block';
+     else document.querySelector('#adminBtn').style.display='none';
+     say('Bem-vindo(a), '+myHandle+'!');
+   }
+   if (msg.type === 'login_error') {
+     document.querySelector('#loginError').textContent = msg.message;
+     document.querySelector('#enterGame').disabled = false;
+     document.querySelector('#enterGame').textContent = 'Entrar / cadastrar';
+   }
+   if (msg.type === 'state') {
+     document.querySelector('#online').textContent='👥 '+msg.players.length+' nesta sala';
+     const seen=new Set();
+     for (const p of msg.players) {
+       if (p.id===myId) continue;
+       seen.add(p.id);
+       let g=remotePlayers.get(p.id)||makeRemote(p.id,p.name);
+       g.position.set(p.x,0,p.z); g.userData.name=p.name;
+       applyAppearanceToRemote(g,p.appearance);
+     }
+     for (const [id,g] of remotePlayers) if (!seen.has(id)) { g.userData.label.remove(); scene.remove(g); remotePlayers.delete(id); }
+   }
+   if (msg.type==='chat') addMessage(msg.name,msg.text);
+   if (msg.type==='system') addMessage('Sistema',msg.text);
+   if (msg.type==='role_update' && msg.handle===myHandle) {
+     myRole=msg.role; document.querySelector('#playerTag').textContent=myHandle+' · '+myRole;
+   }
+  };
+ } catch(e) { document.querySelector('#connection').textContent='🔴 Erro de conexão'; }
+}
+connect();
+
+document.querySelector('#enterGame').onclick = () => {
+ const raw=document.querySelector('#handleInput').value.trim();
+ const handle=raw.startsWith('@')?raw.slice(1):raw;
+ const normalized=handle.toLowerCase();
+ if (!/^[a-z0-9._]{2,30}$/.test(normalized)) {
+   document.querySelector('#loginError').textContent='Digite um @ válido (2 a 30 caracteres: letras, números, ponto ou _).'; return;
+ }
+ if (!socket || socket.readyState!==WebSocket.OPEN) {
+   document.querySelector('#loginError').textContent='Aguardando conexão com o servidor. Tente novamente em alguns segundos.'; return;
+ }
+ document.querySelector('#enterGame').disabled=true;
+ document.querySelector('#enterGame').textContent='Entrando...';
+ document.querySelector('#loginError').textContent='';
+ socket.send(JSON.stringify({
+   type:'login', handle:normalized,
+   token:localStorage.getItem('raizes_token') || '',
+   appearance:JSON.parse(localStorage.getItem('raizes_appearance') || 'null')
+ }));
+};
+const rememberedHandle=localStorage.getItem('raizes_handle');
+if (rememberedHandle) document.querySelector('#handleInput').value='@'+rememberedHandle;
+
+
+const rolePanel=document.querySelector('#rolePanel');
+const assignedRoles=new Map([['Erick','Pai de Santo']]);
+document.querySelector('#adminBtn').onclick=()=>{rolePanel.style.display=rolePanel.style.display==='block'?'none':'block';renderRoles()};
+document.querySelector('#closeRoles').onclick=()=>rolePanel.style.display='none';
+function renderRoles(){
+ const list=document.querySelector('#roleList');list.innerHTML='';
+ for(const [name,role] of assignedRoles){
+  const row=document.createElement('div');row.className='roleRow';row.textContent=name+' — '+role;list.appendChild(row);
+ }
+}
+document.querySelector('#appointBtn').onclick=()=>{
+ const handle=document.querySelector('#personName').value.trim().replace(/^@/,'').toLowerCase();
+ const role=document.querySelector('#roleChoice').value;
+ if(!handle){say('Digite o @ da pessoa.');return}
+ if(!socket || socket.readyState!==WebSocket.OPEN){say('Sem conexão com o servidor.');return}
+ socket.send(JSON.stringify({type:'appoint',handle,role}));
+ document.querySelector('#personName').value='';
+};
+
+const clock=new THREE.Clock();let netTimer=0;
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;let z=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y;const len=Math.hypot(x,z);if(len>.05){x/=Math.max(1,len);z/=Math.max(1,len);player.position.x+=x*6*dt;player.position.z+=z*6*dt;player.rotation.y=Math.atan2(x,z)}player.position.x=THREE.MathUtils.clamp(player.position.x,-28,28);player.position.z=THREE.MathUtils.clamp(player.position.z,-28,24);
+camera.position.lerp(new THREE.Vector3(player.position.x,player.position.y+7,player.position.z+10),.08);camera.lookAt(player.position.x,1,player.position.z-1);
+netTimer+=dt;if(netTimer>.08){netTimer=0;if(socket&&socket.readyState===WebSocket.OPEN){socket.send(JSON.stringify({type:'move',x:player.position.x,z:player.position.z}))}}
+for(const g of remotePlayers.values()){const pos=g.position.clone();pos.y+=2.55;pos.project(camera);const sx=(pos.x*.5+.5)*innerWidth,sy=(-pos.y*.5+.5)*innerHeight;g.userData.label.style.left=sx+'px';g.userData.label.style.top=sy+'px'}
+renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>

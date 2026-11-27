@@ -1,0 +1,13 @@
+{
+  "name": "terreiro-raizes-de-axe",
+  "version": "0.7.0",
+  "private": true,
+  "description": "Jogo 3D multiplayer de terreiro para navegador",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  }
+}
